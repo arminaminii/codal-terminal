@@ -1,0 +1,409 @@
+{% extends "codal/base.html" %}
+
+{% block title %}ترمینال کدال | سامانه اطلاعات مالی{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- ════════ Stats Bar ════════ -->
+    <div class="row g-3 mb-4">
+        <!-- Total Companies -->
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon green">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+                        <path d="M9 22v-4h6v4"/>
+                        <path d="M8 6h.01"/>
+                        <path d="M16 6h.01"/>
+                        <path d="M12 6h.01"/>
+                        <path d="M12 10h.01"/>
+                        <path d="M12 14h.01"/>
+                        <path d="M16 10h.01"/>
+                        <path d="M16 14h.01"/>
+                        <path d="M8 10h.01"/>
+                        <path d="M8 14h.01"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="stat-value" id="statCompanies">--</div>
+                    <div class="stat-label">شرکت ثبت‌شده</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Reports -->
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon cyan">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="stat-value" id="statReports">--</div>
+                    <div class="stat-label">گزارش مالی</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Last Crawl Time -->
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon green">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="stat-value" id="statCrawlTime" style="font-size:1.05rem;">--</div>
+                    <div class="stat-label">آخرین به‌روزرسانی</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DB Status -->
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon cyan">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="stat-value d-flex align-items-center gap-2">
+                        <span class="status-dot"></span>
+                        <span id="statDbStatus">بررسی...</span>
+                    </div>
+                    <div class="stat-label">وضعیت پایگاه داده</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════ Search Section ════════ -->
+    <section class="mb-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8 col-xl-6">
+                <div class="position-relative">
+                    <!-- Search Icon (left side because RTL) -->
+                    <div class="position-absolute top-50 start-0 translate-middle-y d-flex align-items-center" style="right: auto; left: 16px; pointer-events: none;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                    </div>
+                    <input
+                        type="text"
+                        id="mainSearch"
+                        class="form-control focus-glow"
+                        style="
+                            background-color: var(--bg-card);
+                            border: 2px solid var(--border-color);
+                            color: var(--text-primary);
+                            border-radius: 14px;
+                            padding: 0.9rem 1rem 0.9rem 3rem;
+                            font-size: 1.05rem;
+                            transition: border-color 0.3s, box-shadow 0.3s;
+                        "
+                        placeholder="نماد یا نام شرکت را جستجو کنید"
+                        autocomplete="off"
+                        aria-label="جستجوی شرکت"
+                    >
+                    <!-- Autocomplete Dropdown -->
+                    <div class="search-dropdown" id="searchDropdown"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ════════ Company Browser ════════ -->
+    <section class="mb-5">
+        <h2 class="section-title d-flex align-items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--neon-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+                <path d="M9 22v-4h6v4"/>
+                <path d="M8 6h.01"/>
+                <path d="M16 6h.01"/>
+                <path d="M12 6h.01"/>
+                <path d="M12 10h.01"/>
+                <path d="M12 14h.01"/>
+                <path d="M16 10h.01"/>
+                <path d="M16 14h.01"/>
+                <path d="M8 10h.01"/>
+                <path d="M8 14h.01"/>
+            </svg>
+            شرکت‌های بورسی
+        </h2>
+
+        <div class="row g-3" id="companyGrid">
+            <!-- Company cards will be injected here -->
+            <div class="col-12 text-center py-5" id="companyLoading">
+                <div class="spinner-border text-neon-green" role="status" style="width: 2.5rem; height: 2.5rem; border-width: 2px; color: var(--neon-green);">
+                    <span class="visually-hidden">در حال بارگذاری...</span>
+                </div>
+                <p class="mt-3" style="color: var(--text-muted); font-size: 0.9rem;">در حال بارگذاری لیست شرکت‌ها...</p>
+            </div>
+        </div>
+
+        <div class="text-center mt-4 d-none" id="loadMoreWrapper">
+            <button class="btn-neon-outline" id="loadMoreBtn" type="button">
+                <span class="d-flex align-items-center justify-content-center gap-2">
+                    نمایش بیشتر
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </span>
+            </button>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    'use strict';
+
+    // ─── Helpers ───
+    function formatNumber(n) {
+        if (n == null) return '--';
+        return Number(n).toLocaleString('fa-IR');
+    }
+
+    // ─── Stats ───
+    function loadStats() {
+        fetch('/api/stats/')
+            .then(r => r.json())
+            .then(data => {
+                if (data.companies != null) document.getElementById('statCompanies').textContent = formatNumber(data.companies);
+                if (data.reports != null) document.getElementById('statReports').textContent = formatNumber(data.reports);
+                if (data.last_crawl) document.getElementById('statCrawlTime').textContent = data.last_crawl;
+                if (data.db_status) {
+                    document.getElementById('statDbStatus').textContent = data.db_status;
+                }
+            })
+            .catch(() => {
+                document.getElementById('statDbStatus').textContent = 'آفلاین';
+                document.getElementById('statDbStatus').previousElementSibling.style.background = '#ef4444';
+                document.getElementById('statDbStatus').previousElementSibling.style.boxShadow = '0 0 8px rgba(239,68,68,0.5)';
+            });
+    }
+    loadStats();
+
+    // ─── Search Autocomplete ───
+    const searchInput = document.getElementById('mainSearch');
+    const dropdown = document.getElementById('searchDropdown');
+    let debounceTimer = null;
+    let highlightIndex = -1;
+    let currentResults = [];
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const q = this.value.trim();
+        if (q.length < 2) {
+            closeDropdown();
+            return;
+        }
+        debounceTimer = setTimeout(() => performSearch(q), 300);
+    });
+
+    searchInput.addEventListener('keydown', function(e) {
+        const items = dropdown.querySelectorAll('.search-dropdown-item');
+        if (!items.length) {
+            if (e.key === 'Enter') {
+                const q = this.value.trim();
+                if (q) window.location.href = '/search/?q=' + encodeURIComponent(q);
+            }
+            return;
+        }
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            highlightIndex = Math.min(highlightIndex + 1, items.length - 1);
+            updateHighlight(items);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            highlightIndex = Math.max(highlightIndex - 1, 0);
+            updateHighlight(items);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (highlightIndex >= 0 && items[highlightIndex]) {
+                const href = items[highlightIndex].getAttribute('data-href');
+                if (href) window.location.href = href;
+            } else {
+                const q = this.value.trim();
+                if (q && currentResults.length > 0) {
+                    window.location.href = '/company/' + encodeURIComponent(currentResults[0].symbol) + '/';
+                }
+            }
+        } else if (e.key === 'Escape') {
+            closeDropdown();
+        }
+    });
+
+    function updateHighlight(items) {
+        items.forEach((item, i) => {
+            item.classList.toggle('highlighted', i === highlightIndex);
+        });
+        if (items[highlightIndex]) {
+            items[highlightIndex].scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    // Click outside to close
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+            closeDropdown();
+        }
+    });
+
+    function performSearch(query) {
+        fetch('/api/search/?q=' + encodeURIComponent(query))
+            .then(r => r.json())
+            .then(data => {
+                currentResults = data.results || data || [];
+                renderDropdown(currentResults);
+            })
+            .catch(() => {
+                dropdown.innerHTML = '<div class="search-no-result">خطا در جستجو</div>';
+                dropdown.classList.add('active');
+            });
+    }
+
+    function renderDropdown(results) {
+        highlightIndex = -1;
+        if (!results.length) {
+            dropdown.innerHTML = '<div class="search-no-result">نتیجه‌ای یافت نشد</div>';
+            dropdown.classList.add('active');
+            return;
+        }
+
+        let html = '';
+        results.slice(0, 20).forEach(r => {
+            html += `
+                <div class="search-dropdown-item" data-href="/company/${encodeURIComponent(r.symbol)}/">
+                    <span class="symbol">${escapeHtml(r.symbol)}</span>
+                    <span class="company-name">${escapeHtml(r.name)}</span>
+                    <span class="badge-codal sector-badge">${escapeHtml(r.sector || '')}</span>
+                </div>
+            `;
+        });
+        dropdown.innerHTML = html;
+        dropdown.classList.add('active');
+
+        // Click handlers
+        dropdown.querySelectorAll('.search-dropdown-item').forEach(item => {
+            item.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                const href = this.getAttribute('data-href');
+                if (href) window.location.href = href;
+            });
+        });
+    }
+
+    function closeDropdown() {
+        dropdown.classList.remove('active');
+        highlightIndex = -1;
+        currentResults = [];
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+    }
+
+    // ─── Company Grid ───
+    const companyGrid = document.getElementById('companyGrid');
+    const loadMoreWrapper = document.getElementById('loadMoreWrapper');
+    const loadMoreBtn = document.getElementById('loadMoreBtn');
+    const companyLoading = document.getElementById('companyLoading');
+    let currentPage = 1;
+    const pageSize = 24;
+    let hasMore = false;
+    let isLoadingCompanies = false;
+
+    function loadCompanies(append) {
+        if (isLoadingCompanies) return;
+        isLoadingCompanies = true;
+
+        if (!append) {
+            companyGrid.innerHTML = '';
+        }
+
+        const loadingEl = document.createElement('div');
+        loadingEl.className = 'col-12 text-center py-4';
+        loadingEl.innerHTML = '<div class="spinner-border" style="width:1.5rem;height:1.5rem;border-width:2px;color:var(--neon-green);" role="status"><span class="visually-hidden">...</span></div>';
+        if (append) companyGrid.appendChild(loadingEl);
+
+        fetch(`/api/companies/?page=${currentPage}&page_size=${pageSize}`)
+            .then(r => r.json())
+            .then(data => {
+                if (loadingEl.parentNode) loadingEl.remove();
+
+                const companies = data.results || data.companies || data || [];
+                hasMore = data.has_more || companies.length === pageSize;
+
+                if (!append) companyGrid.innerHTML = '';
+
+                if (!companies.length) {
+                    companyGrid.innerHTML = '<div class="col-12 text-center py-5" style="color:var(--text-muted);">شرکتی یافت نشد</div>';
+                    loadMoreWrapper.classList.add('d-none');
+                    isLoadingCompanies = false;
+                    return;
+                }
+
+                companies.forEach(c => {
+                    const col = document.createElement('div');
+                    col.className = 'col-6 col-md-4 col-xl-3';
+                    col.innerHTML = `
+                        <a href="/company/${encodeURIComponent(c.symbol)}/" class="text-decoration-none d-block">
+                            <div class="card-codal p-3 h-100">
+                                <div class="company-symbol">${escapeHtml(c.symbol)}</div>
+                                <div class="company-name">${escapeHtml(c.name)}</div>
+                                <div class="company-meta">
+                                    ${c.sector ? `<span class="badge-codal">${escapeHtml(c.sector)}</span>` : ''}
+                                    ${c.reports_count != null ? `<span class="badge-reports">${formatNumber(c.reports_count)} گزارش</span>` : ''}
+                                </div>
+                            </div>
+                        </a>
+                    `;
+                    companyGrid.appendChild(col);
+                });
+
+                if (hasMore) {
+                    loadMoreWrapper.classList.remove('d-none');
+                } else {
+                    loadMoreWrapper.classList.add('d-none');
+                }
+
+                isLoadingCompanies = false;
+            })
+            .catch(() => {
+                if (loadingEl.parentNode) loadingEl.remove();
+                if (!companyGrid.children.length) {
+                    companyGrid.innerHTML = '<div class="col-12 text-center py-5" style="color:var(--text-muted);">خطا در بارگذاری لیست شرکت‌ها</div>';
+                }
+                isLoadingCompanies = false;
+            });
+    }
+
+    loadCompanies(false);
+
+    loadMoreBtn.addEventListener('click', function() {
+        currentPage++;
+        loadCompanies(true);
+    });
+
+})();
+</script>
+{% endblock %}

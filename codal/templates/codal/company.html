@@ -1,0 +1,315 @@
+{% extends "codal/base.html" %}
+
+{% block title %}{{ company.symbol }} | ترمینال کدال{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Back + Header -->
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="/" class="btn-back" title="بازگشت">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+        </a>
+        {% if company %}
+        <div>
+            <h1 class="mb-0" style="font-size:1.6rem;font-weight:800;">
+                <span style="color:var(--neon-green);">{{ company.symbol }}</span>
+                <span style="color:var(--text-muted);font-weight:400;font-size:1rem;"> | </span>
+                <span style="color:var(--text-primary);">{{ company.name }}</span>
+            </h1>
+            {% if company.sector %}
+            <div class="mt-1">
+                <span class="badge-codal">{{ company.sector }}</span>
+                {% if company.industry %}
+                <span class="badge-codal" style="background:rgba(0,212,255,0.1);color:var(--neon-cyan);border-color:rgba(0,212,255,0.2);">{{ company.industry }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        <div class="ms-auto d-flex gap-2">
+            <span class="badge-reports" style="font-size:0.85rem;">{{ total_reports }} گزارش</span>
+            <button class="btn-neon-outline" id="crawlBtn" onclick="crawlReports()" style="font-size:0.85rem;padding:0.4rem 1rem;">
+                <span class="d-flex align-items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                    بروزرسانی از کدال
+                </span>
+            </button>
+        </div>
+        {% else %}
+        <div>
+            <h1 class="mb-0" style="color:var(--text-primary);">شرکت یافت نشد</h1>
+            <p style="color:var(--text-muted);" class="mb-0">این نماد در پایگاه داده ثبت نشده است.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Crawl Progress -->
+    <div class="crawl-progress d-none mb-4" id="crawlProgress">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="spinner-border" style="width:1rem;height:1rem;border-width:2px;color:var(--neon-green);" role="status"></div>
+            <span id="crawlStatus" style="color:var(--neon-green);font-size:0.9rem;">در حال کرال...</span>
+            <span id="crawlDuration" style="color:var(--text-muted);font-size:0.8rem;" class="ms-auto"></span>
+        </div>
+        <div class="crawl-logs" id="crawlLogs"></div>
+    </div>
+
+    <!-- Filter Tabs -->
+    {% if report_types %}
+    <div class="filter-bar mb-4" id="filterBar">
+        <button class="filter-btn active" data-filter="all">همه</button>
+        {% for rt in report_types %}
+        <button class="filter-btn" data-filter="{{ rt }}">{{ rt }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Reports Table -->
+    {% if reports %}
+    <div class="table-responsive">
+        <table class="table-codal" id="reportsTable">
+            <thead>
+                <tr>
+                    <th style="width:5%;">#</th>
+                    <th style="width:40%;">عنوان گزارش</th>
+                    <th style="width:12%;">نوع</th>
+                    <th style="width:10%;">دوره</th>
+                    <th style="width:12%;">تاریخ</th>
+                    <th style="width:10%;">وضعیت</th>
+                    <th style="width:11%;">لینک</th>
+                </tr>
+            </thead>
+            <tbody id="reportsBody">
+                {% for r in reports %}
+                <tr class="report-row" data-type="{{ r.report_type }}">
+                    <td style="color:var(--text-muted);">{{ forloop.counter }}</td>
+                    <td>
+                        <div class="report-title">{{ r.title }}</div>
+                    </td>
+                    <td><span class="badge-codal">{{ r.report_type }}</span></td>
+                    <td style="color:var(--text-muted);font-size:0.85rem;">{{ r.period_type }}</td>
+                    <td style="color:var(--text-muted);font-size:0.85rem;direction:ltr;text-align:right;">{{ r.publish_date }}</td>
+                    <td>
+                        {% if r.is_audited %}
+                        <span class="badge-audited">حسابرسی</span>
+                        {% endif %}
+                        {% if r.is_consolidated %}
+                        <span class="badge-consolidated">تلفیقی</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            {% if r.url %}
+                            <a href="{{ r.url }}" target="_blank" class="btn-link-sm" title="مشاهده">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                            </a>
+                            {% endif %}
+                            {% if r.excel_url %}
+                            <a href="{{ r.excel_url }}" target="_blank" class="btn-link-sm" title="اکسل" style="color:var(--neon-green);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if reports|length == 0 %}
+    <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <p>گزارشی یافت نشد. دکمه «بروزرسانی از کدال» را بزنید.</p>
+    </div>
+    {% endif %}
+
+    {% else %}
+    {% if company %}
+    <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <p>هنوز گزارشی برای این شرکت ثبت نشده.</p>
+        <button class="btn-neon-outline mt-3" onclick="crawlReports()" style="font-size:0.9rem;">
+            <span class="d-flex align-items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                کرال از کدال
+            </span>
+        </button>
+    </div>
+    {% endif %}
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.btn-back {
+    display: flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    color: var(--text-muted); text-decoration: none;
+    transition: all 0.25s;
+}
+.btn-back:hover { background: var(--bg-card-hover); color: var(--neon-green); border-color: var(--neon-green); }
+
+.crawl-progress {
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    border-radius: 12px; padding: 1rem 1.25rem;
+}
+.crawl-logs {
+    max-height: 120px; overflow-y: auto; font-size: 0.78rem;
+    font-family: monospace; direction: ltr; text-align: left;
+    color: var(--text-muted); margin-top: 0.5rem;
+}
+.crawl-logs div { padding: 2px 0; }
+.crawl-logs .log-ok { color: var(--neon-green); }
+.crawl-logs .log-err { color: #f87171; }
+
+.filter-bar {
+    display: flex; flex-wrap: wrap; gap: 8px;
+}
+.filter-btn {
+    padding: 0.4rem 1rem; border-radius: 8px; border: 1px solid var(--border-color);
+    background: transparent; color: var(--text-muted); font-size: 0.85rem;
+    cursor: pointer; transition: all 0.25s; font-family: inherit;
+}
+.filter-btn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+.filter-btn.active {
+    background: rgba(0,212,255,0.1); border-color: var(--neon-cyan);
+    color: var(--neon-cyan); font-weight: 600;
+}
+
+.table-codal {
+    width: 100%; border-collapse: separate; border-spacing: 0;
+    font-size: 0.88rem;
+}
+.table-codal thead th {
+    background: var(--bg-card); color: var(--text-muted);
+    padding: 0.75rem 1rem; font-weight: 600; font-size: 0.8rem;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 2px solid var(--border-color);
+    position: sticky; top: 0; z-index: 5;
+}
+.table-codal tbody td {
+    padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+}
+.table-codal tbody tr { transition: background 0.2s; }
+.table-codal tbody tr:hover { background: var(--bg-card-hover); }
+
+.report-title {
+    color: var(--text-primary); line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.badge-audited {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+    background: rgba(0,255,136,0.1); color: var(--neon-green); border: 1px solid rgba(0,255,136,0.2);
+}
+.badge-consolidated {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+    background: rgba(168,85,247,0.1); color: #a855f7; border: 1px solid rgba(168,85,247,0.2);
+}
+
+.btn-link-sm {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 8px;
+    color: var(--neon-cyan); text-decoration: none;
+    transition: all 0.2s; border: 1px solid transparent;
+}
+.btn-link-sm:hover {
+    background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.3);
+}
+
+.empty-state {
+    text-align: center; padding: 4rem 2rem; color: var(--text-muted);
+}
+.empty-state p { margin-top: 1rem; font-size: 1rem; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    'use strict';
+
+    // ─── Filter Tabs ───
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const reportRows = document.querySelectorAll('.report-row');
+
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            filterBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const filter = this.getAttribute('data-filter');
+            reportRows.forEach(row => {
+                if (filter === 'all' || row.getAttribute('data-type') === filter) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    // ─── Crawl ───
+    window.crawlReports = function() {
+        const symbol = "{{ company.symbol|escapejs }}";
+        if (!symbol) return;
+        
+        const progress = document.getElementById('crawlProgress');
+        const status = document.getElementById('crawlStatus');
+        const duration = document.getElementById('crawlDuration');
+        const logs = document.getElementById('crawlLogs');
+        const btn = document.getElementById('crawlBtn');
+        
+        progress.classList.remove('d-none');
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        logs.innerHTML = '';
+        status.textContent = 'در حال دریافت از کدال...';
+        
+        const t0 = Date.now();
+        const timer = setInterval(() => {
+            duration.textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's';
+        }, 100);
+
+        fetch('/api/crawl/?symbol=' + encodeURIComponent(symbol))
+            .then(r => r.json())
+            .then(data => {
+                clearInterval(timer);
+                
+                if (data.logs) {
+                    data.logs.forEach(log => {
+                        const div = document.createElement('div');
+                        div.className = log.status === 'error' ? 'log-err' : (log.status === 'success' ? 'log-ok' : '');
+                        div.textContent = `[${log.step}] ${log.message}`;
+                        logs.appendChild(div);
+                    });
+                    logs.scrollTop = logs.scrollHeight;
+                }
+
+                if (data.crawl_failed) {
+                    status.textContent = 'خطا: ' + (data.message || 'نتیجه‌ای یافت نشد');
+                    status.style.color = '#f87171';
+                } else {
+                    status.textContent = data.saved_reports + ' گزارش جدید ذخیره شد';
+                    status.style.color = 'var(--neon-green)';
+                    setTimeout(() => window.location.reload(), 1500);
+                }
+            })
+            .catch(err => {
+                clearInterval(timer);
+                status.textContent = 'خطا: ' + err.message;
+                status.style.color = '#f87171';
+            });
+    };
+})();
+</script>
+{% endblock %}
